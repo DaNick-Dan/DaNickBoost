@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Бустник</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0d10; --s1:#13171c; --s2:#1b2027; --line:rgba(255,255,255,.08); --tx:#f3f4f6; --mu:#8b93a1; --ac:#ff7a2f; --ac2:#ffb02e; --ok:#4ade80; --bad:#ff6b6b; box-sizing:border-box; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--tx); }
+  body { font-family:'Onest',system-ui,-apple-system,Roboto,sans-serif; font-size:15px; line-height:1.4;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(190px + env(safe-area-inset-bottom,0px));
+    background:radial-gradient(120% 55% at 85% -10%,rgba(255,122,47,.2),transparent 60%),var(--bg) fixed; }
+  [hidden] { display:none !important; }
+  svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .eyebrow { font-weight:600; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ac); }
+  h1, h2, .big { font-family:'Unbounded','Arial Black',sans-serif; letter-spacing:-.02em; }
+  h1 { font-weight:800; font-size:29px; line-height:1.1; margin:10px 0 8px; }
+  h2 { font-weight:700; font-size:17px; margin:28px 0 12px; }
+  .lead, .mu { color:var(--mu); }
+  .lead { margin:0 0 18px; }
+  .card { background:var(--s1); border:1px solid var(--line); border-radius:20px; padding:16px; margin-top:12px; }
+  a { color:var(--ac); text-decoration:none; cursor:pointer; }
+
+  /* медали званий */
+  .mw { display:inline-block; }
+  .medal { position:relative; display:grid; place-items:center; width:52px; height:58px; font:800 17px 'Unbounded',sans-serif; font-style:normal; color:#101216;
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    background:linear-gradient(160deg,rgba(255,255,255,.42),rgba(0,0,0,.3)),var(--c,#3a414b); }
+  .medal.sm { width:38px; height:42px; font-size:13px; }
+  .medal.lg { width:64px; height:72px; font-size:22px; }
+  .bd { display:block; width:44px; height:48px; fill:none; stroke:none; }
+  .bd.sm { width:32px; height:35px; }
+  .bd.lg { width:58px; height:64px; }
+  .pick { background:none; border:0; color:var(--tx); display:flex; flex-direction:column; align-items:center; gap:4px; font:500 11px 'Onest',system-ui,sans-serif; padding:4px 0; cursor:pointer; transition:transform .15s,opacity .15s; }
+  .pick.on { transform:scale(1.1); }
+  .pick.on .mw { filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--c)); }
+  .pick.dim { opacity:.3; }
+  .pick:disabled { opacity:.2; cursor:default; }
+  .tierhead { font-weight:600; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mu); margin:16px 2px 6px; }
+  .row4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .row5 { display:grid; grid-template-columns:repeat(5,1fr); gap:2px; }
+
+  /* главная карточка заказа */
+  .hero { margin-top:16px; border-radius:24px; padding:18px; border:1px solid rgba(255,122,47,.28);
+    background:linear-gradient(145deg,rgba(255,122,47,.2),rgba(255,176,46,.03) 60%),var(--s1); }
+  .route { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin-top:14px; color:var(--mu); }
+  .slot { display:flex; align-items:center; gap:10px; text-align:left; background:rgba(0,0,0,.28); border:2px solid transparent; border-radius:16px; padding:10px; color:var(--tx); font:inherit; cursor:pointer; min-width:0; }
+  .slot.act { border-color:var(--ac); }
+  .slot small { display:block; color:var(--mu); font-size:11px; }
+  .slot b { font-weight:600; font-size:14px; display:block; }
+  .total { display:flex; justify-content:space-between; align-items:flex-end; margin-top:16px; }
+  .total small { color:var(--mu); display:block; font-size:12px; }
+  .total .big { font-size:30px; font-weight:800; }
+  .old { text-decoration:line-through; color:var(--mu); font-size:14px; margin-left:6px; }
+  .eta { color:var(--mu); font-size:13px; text-align:right; max-width:50%; }
+
+  .fld { display:block; background:var(--s2); border:1px solid var(--line); border-radius:14px; padding:9px 14px; }
+  .fld + .fld { margin-top:10px; }
+  .fld:focus-within { border-color:var(--ac); }
+  .fld span { display:block; font-size:12px; color:var(--mu); }
+  .fld input, .fld textarea { width:100%; background:none; border:0; outline:0; color:var(--tx); font:500 17px 'Onest',system-ui,sans-serif; padding:2px 0; resize:none; }
+  .inline { display:flex; gap:8px; }
+  .inline .fld { flex:1; margin:0; }
+  .msg { font-size:13px; min-height:18px; margin:8px 2px 0; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+
+  .btn { border:0; border-radius:16px; padding:15px; font:700 16px 'Onest',system-ui,sans-serif; color:#17120c; cursor:pointer; background:linear-gradient(90deg,var(--ac),var(--ac2)); width:100%; }
+  .btn:disabled { background:var(--s2); color:var(--mu); }
+  .btn.ghost { background:var(--s2); color:var(--tx); }
+  .btn.sm { width:auto; padding:0 16px; border-radius:14px; }
+  .cta { position:fixed; left:16px; right:16px; bottom:calc(78px + env(safe-area-inset-bottom,0px)); z-index:19; }
+  .cta.low { bottom:calc(16px + env(safe-area-inset-bottom,0px)); }
+  .fine { font-size:12px; color:var(--mu); margin:12px 2px 0; }
+  .team { font-size:12px; color:var(--mu); text-align:center; margin:22px 0 0; }
+
+  .tabs { position:fixed; left:0; right:0; bottom:0; z-index:20; display:flex; padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px)); background:rgba(11,13,16,.92); backdrop-filter:blur(14px); border-top:1px solid var(--line); }
+  .tab { flex:1; position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:0; color:var(--mu); font:500 11px 'Onest',system-ui,sans-serif; padding:6px 0; cursor:pointer; }
+  .tab.on { color:var(--tx); } .tab.on svg { color:var(--ac); }
+  .tab.on::before { content:''; position:absolute; top:-9px; width:30px; height:3px; border-radius:3px; background:linear-gradient(90deg,var(--ac),var(--ac2)); }
+
+  .tcard { display:flex; align-items:center; gap:14px; }
+  .tcard b { font-family:'Unbounded',sans-serif; font-size:16px; display:block; }
+  .tcard small { color:var(--mu); display:block; margin-top:2px; }
+  .tcard .go { margin-left:auto; }
+  .li { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--line); }
+  .li:first-child { border-top:0; }
+  .li small { display:block; color:var(--mu); }
+  details > summary { cursor:pointer; list-style:none; padding:2px 0; font-weight:500; }
+  details > summary::-webkit-details-marker { display:none; }
+  details p { color:var(--mu); margin:8px 0 2px; font-size:14px; }
+  .rev small { color:var(--ac); font-weight:600; display:block; margin-bottom:4px; }
+  .empty { text-align:center; padding:34px 16px; color:var(--mu); }
+  .empty b { display:block; color:var(--tx); font-family:'Unbounded',sans-serif; font-size:16px; margin:10px 0 4px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .ava { width:58px; height:58px; border-radius:50%; background:linear-gradient(135deg,var(--ac),var(--ac2)); display:grid; place-items:center; font:800 22px 'Unbounded','Arial Black',sans-serif; color:#17120c; overflow:hidden; flex:none; }
+  .ava img { width:100%; height:100%; object-fit:cover; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+  .stats .card { margin:0; } .stats strong { font:800 22px 'Unbounded','Arial Black',sans-serif; display:block; }
+  .link { display:flex; align-items:center; gap:12px; padding:13px 0; border-top:1px solid var(--line); color:var(--tx); }
+  .link:first-child { border-top:0; } .link em { margin-left:auto; color:var(--mu); font-style:normal; }
+  textarea.code { width:100%; min-height:100px; background:var(--s2); color:var(--tx); border:1px solid var(--line); border-radius:14px; padding:12px; font:12px/1.4 ui-monospace,Menlo,monospace; outline:0; resize:vertical; margin-top:10px; }
+  .num { width:90px; text-align:right; background:var(--s2); border:1px solid var(--line); border-radius:10px; color:var(--tx); font:500 16px 'Onest',system-ui,sans-serif; padding:6px 10px; outline:0; }
+  .x { background:none; border:0; color:var(--bad); font-size:20px; cursor:pointer; }
+
+  .sheet { position:fixed; inset:0; z-index:40; background:var(--bg); overflow-y:auto; padding:calc(10px + env(safe-area-inset-top,0px)) 16px 40px; }
+  .sheet header { display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; background:var(--bg); padding:10px 0; }
+  .sheet .body { background:var(--s1); border:1px solid var(--line); border-radius:20px; padding:4px 16px 16px; font-size:14px; line-height:1.5; }
+  .sheet h3 { font-size:15px; margin:16px 0 4px; } .sheet p { margin:4px 0; color:var(--mu); }
+</style>
+</head>
+<body>
+
+<main id="welcome" hidden>
+  <div class="eyebrow">Standoff 2 · Напарники</div>
+  <h1>Бустник</h1>
+  <p class="lead">Подъём звания в режиме «Напарники» без нервов. Выбираешь звания, цена считается сразу, дальше я пишу тебе лично.</p>
+  <div class="card">
+    <div class="li"><span><b>1.</b> Укажи ник и ID из игры</span></div>
+    <div class="li"><span><b>2.</b> Выбери звание сейчас и нужное</span></div>
+    <div class="li"><span><b>3.</b> Я напишу тебе и всё согласую</span></div>
+  </div>
+  <p class="fine">Нажимая «Принять и продолжить», вы принимаете <a data-sheet="terms">условия оказания услуг</a> и <a data-sheet="privacy">политику конфиденциальности</a> и даёте согласие на обработку данных.</p>
+</main>
+
+<main id="order" hidden>
+  <div class="eyebrow">Standoff 2 · Напарники</div>
+  <section class="hero">
+    <h1 style="margin-top:0">Подними звание</h1>
+    <div class="route">
+      <button class="slot" id="slotFrom"><span class="mw" id="mFrom"></span><span><small>Сейчас</small><b id="vFrom">Выбери</b></span></button>
+      <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <button class="slot" id="slotTo"><span class="mw" id="mTo"></span><span><small>Хочу</small><b id="vTo">Выбери</b></span></button>
+    </div>
+    <div class="total">
+      <div><small>Итого</small><span class="big" id="price">0 ₽</span><span class="old" id="old" hidden></span></div>
+      <div class="eta" id="steps"></div>
+    </div>
+  </section>
+
+  <div class="card">
+    <div class="mu" id="pickHint"></div>
+    <div id="grid"></div>
+  </div>
+
+  <h2>Игрок</h2>
+  <div class="card">
+    <label class="fld"><span>Ник в игре</span><input id="nick" maxlength="32" placeholder="Как в игре" autocomplete="off"></label>
+    <label class="fld"><span>ID игрока</span><input id="gid" inputmode="numeric" maxlength="12" placeholder="Цифры из профиля" autocomplete="off"></label>
+  </div>
+
+  <h2>Промокод</h2>
+  <div class="card">
+    <div class="inline">
+      <label class="fld"><span>Есть промокод?</span><input id="promo" maxlength="20" placeholder="Например, из видео" autocomplete="off" autocapitalize="characters"></label>
+      <button class="btn sm" id="promoBtn">Применить</button>
+    </div>
+    <div class="msg" id="promoMsg"></div>
+  </div>
+  <p class="msg bad" id="err"></p>
+  <p class="fine">Оплата 100% до начала работы. Пароль в приложении не вводится. Есть вопрос? <a data-dm>Напиши мне</a></p>
+  <p class="team">Набираю команду от Мастера, пишите в ЛС: <a data-dm></a></p>
+</main>
+
+<main id="prices" hidden>
+  <div class="eyebrow">Прайс</div>
+  <h1>Цены</h1>
+  <p class="lead">Платишь за каждую ступень. Чем выше звание, тем дороже ступень.</p>
+  <div id="tierCards"></div>
+  <div class="card">
+    <details><summary>Цена каждой ступени</summary><div id="priceList" style="margin-top:8px"></div></details>
+  </div>
+  <div class="card"><b>Сроки</b><p class="mu" style="margin:6px 0 0">В будни поднимаю примерно 1 ступень в день, на низких званиях быстрее.</p></div>
+  <div class="card"><b>Есть промокод?</b><p class="mu" style="margin:6px 0 0">Введи его во вкладке «Заказ», скидка посчитается сама. Цены ориентировочные, итоговую сумму подтверждаю лично до оплаты. Оплата 100% до начала работы.</p></div>
+  <h2>Частые вопросы</h2>
+  <div class="card"><details><summary>Нужен ли пароль?</summary><p>В приложение и в бота пароль не вводится. Как передать доступ, договариваемся лично.</p></details></div>
+  <div class="card"><details><summary>Есть ли гарантия от бана?</summary><p>Нет. Правила игры могут ограничивать передачу аккаунта, этот риск описан в условиях.</p></details></div>
+</main>
+
+<main id="reviews" hidden>
+  <div class="eyebrow">Отзывы</div>
+  <h1>Что говорят</h1>
+  <div id="revList"></div>
+  <a class="btn ghost" style="display:block;text-align:center;margin-top:14px" data-dm>Оставить отзыв</a>
+</main>
+
+<main id="about" hidden>
+  <div class="top">
+    <div><div class="eyebrow">Профиль</div><h1 id="hello" style="margin-bottom:4px"></h1><div class="mu" id="uSub"></div></div>
+    <div class="ava" id="ava"></div>
+  </div>
+  <div class="stats">
+    <div class="card"><span class="mu">Заявок</span><strong id="stN">0</strong></div>
+    <div class="card"><span class="mu">На сумму</span><strong id="stS">0 ₽</strong></div>
+  </div>
+  <h2>Мои заявки</h2>
+  <div class="card" id="myOrders"></div>
+  <h2>Связь</h2>
+  <div class="card">
+    <a class="link" data-dm><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg><span>Задать вопрос</span><em></em></a>
+    <a class="link" href="https://www.youtube.com/@danick13"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg><span>YouTube-канал</span><em>@danick13</em></a>
+    <a class="link" id="tgch" hidden><svg viewBox="0 0 24 24"><path d="M21 4L3 11l6 2 2 6 3-4 5 3z"/></svg><span>Telegram-канал</span><em>›</em></a>
+  </div>
+  <h2>Документы</h2>
+  <div class="card">
+    <a class="link" data-sheet="terms"><span>Условия оказания услуг</span><em>›</em></a>
+    <a class="link" data-sheet="privacy"><span>Политика конфиденциальности</span><em>›</em></a>
+  </div>
+</main>
+
+<main id="admin" hidden>
+  <div class="eyebrow">Только для тебя</div>
+  <h1>Панель</h1>
+  <p class="lead">Меняешь здесь, потом копируешь файлы и загружаешь на хостинг. Пока не загрузишь, у клиентов ничего не изменится.</p>
+
+  <h2 style="margin-top:8px">Промокоды</h2>
+  <div class="card">
+    <div class="inline">
+      <label class="fld"><span>Код</span><input id="pCode" maxlength="20" autocapitalize="characters"></label>
+      <label class="fld" style="max-width:90px"><span>Скидка %</span><input id="pPct" type="number" inputmode="numeric"></label>
+    </div>
+    <button class="btn" style="margin-top:10px" id="pAdd">Добавить промокод</button>
+    <div id="pList" style="margin-top:8px"></div>
+  </div>
+
+  <h2>Отзывы</h2>
+  <div class="card">
+    <label class="fld"><span>Ник</span><input id="aNick" maxlength="32"></label>
+    <label class="fld"><span>Звания</span><input id="aRoute" maxlength="40" placeholder="Золото 2 → Феникс"></label>
+    <label class="fld"><span>Текст</span><textarea id="aText" rows="3"></textarea></label>
+    <button class="btn" style="margin-top:10px" id="aAdd">Добавить отзыв</button>
+    <div id="aList" style="margin-top:8px"></div>
+  </div>
+
+  <h2>Цены за ступень</h2>
+  <div class="card">
+    <div class="inline"><label class="fld"><span>Одна цена для всех, ₽</span><input id="allPrice" type="number" inputmode="numeric"></label></div>
+    <details style="margin-top:10px"><summary>Каждая ступень отдельно</summary><div id="priceEdit" style="margin-top:8px"></div></details>
+  </div>
+
+  <h2>Файлы для загрузки</h2>
+  <div class="card">
+    <b>prices.json</b> <span class="mu">(цены и промокоды)</span>
+    <textarea class="code" id="priceJson" readonly></textarea>
+    <button class="btn ghost" style="margin-top:8px" id="copyPrice">Скопировать</button>
+    <div style="height:14px"></div>
+    <b>reviews.json</b>
+    <textarea class="code" id="revJson" readonly></textarea>
+    <button class="btn ghost" style="margin-top:8px" id="copyRev">Скопировать</button>
+    <p class="fine">Вставь текст в одноимённые файлы рядом с index.html и загрузи сайт заново. Бот берёт цены и промокоды из prices.json.</p>
+  </div>
+</main>
+
+<div class="cta" id="cta" hidden><button class="btn" id="ctaBtn"></button></div>
+<nav class="tabs" id="tabs" hidden></nav>
+
+<div class="sheet" id="sheet" hidden>
+  <header><b id="sheetTitle"></b><a id="sheetClose">Закрыть</a></header>
+  <div class="body" id="sheetBody"></div>
+</div>
+<div id="t-terms" hidden><h3>1. Общие положения</h3>
+      <p>1.1. Это публичное предложение (оферта) заключить договор на оказание услуг по поднятию звания в игре Standoff 2 (режим «Напарники»). Исполнитель: [ФИО взрослого исполнителя / законного представителя], контакты: [Telegram, телефон].</p>
+      <p>1.2. Нажатие кнопки «Принять и продолжить» при входе в приложение, заказ и оплата означают, что клиент прочитал и принял эти условия.</p>
+      <p>1.3. Услуга не связана с разработчиками игры и не одобрена ими.</p>
+      <h3>2. Предмет</h3>
+      <p>2.1. Исполнитель поднимает звание на аккаунте клиента с текущего до указанного в заявке, только в режиме «Напарники».</p>
+      <p>2.2. Игровые предметы, валюта и скины не продаются и не передаются.</p>
+      <h3>3. Порядок заказа</h3>
+      <p>3.1. Клиент выбирает звания в приложении и отправляет заявку. Заявка не считается принятой, пока Исполнитель не подтвердит её лично.</p>
+      <p>3.2. Клиент сообщает правдивые данные: ник, ID игрока и текущее звание.</p>
+      <p>3.3. Способ доступа к аккаунту согласуется лично. Не отправляй логин, пароль и коды из СМС в приложение и в бота.</p>
+      <h3>4. Цена и оплата</h3>
+      <p>4.1. Цена рассчитывается в приложении и подтверждается Исполнителем.</p>
+      <p>4.2. Оплата 100% до начала работы. Реквизиты Исполнитель присылает лично. Переводы на другие реквизиты Исполнитель не принимает.</p>
+      <p>4.3. Работа начинается после получения оплаты.</p>
+      <h3>5. Сроки</h3>
+      <p>5.1. Ориентировочно Исполнитель поднимает одну ступень в будний день, на низких званиях быстрее. Точный срок согласуется лично.</p>
+      <h3>6. Обязанности сторон</h3>
+      <p>6.1. Клиент не заходит в аккаунт во время работ, если не договорено иное, и после заказа сам меняет пароль и защищает аккаунт.</p>
+      <p>6.2. Исполнитель не передаёт данные аккаунта третьим лицам и не использует аккаунт для других целей.</p>
+      <h3>7. Риски и ответственность</h3>
+      <p>7.1. Правила игры могут ограничивать передачу доступа к аккаунту. Клиент понимает, что возможны ограничения или блокировка аккаунта разработчиком, и заказывает услугу на свой риск.</p>
+      <p>7.2. Исполнитель не гарантирует отсутствие блокировок и не отвечает за решения разработчика игры.</p>
+      <p>7.3. Если клиенту нет 18 лет, он подтверждает, что заказ делается с согласия родителей или законных представителей.</p>
+      <h3>8. Споры</h3>
+      <p>8.1. Претензии направляются Исполнителю по указанным контактам. Стороны сначала пытаются решить спор переговорами.</p>
+      <h3>9. Прочее</h3>
+      <p>9.1. Исполнитель может изменить условия. Новая версия действует для новых заказов.</p></div>
+<div id="t-privacy" hidden><h3>1. Кто обрабатывает данные</h3>
+      <p>Оператор данных: [ФИО взрослого оператора], контакты: [Telegram, телефон].</p>
+      <h3>2. Какие данные собираются</h3>
+      <p>Telegram ID и имя пользователя, ник и ID игрока в игре, текущее и желаемое звание, дата и стоимость заявки.</p>
+      <p>Приложение и бот не запрашивают пароли, коды из СМС и данные банковских карт.</p>
+      <h3>3. Зачем</h3>
+      <p>Данные нужны только для приёма и выполнения заказа, связи с клиентом и учёта заявок.</p>
+      <h3>4. Основание</h3>
+      <p>Обработка выполняется с согласия клиента, которое он даёт, нажимая кнопку «Принять и продолжить» при входе в приложение.</p>
+      <h3>5. Передача третьим лицам</h3>
+      <p>Данные никому не передаются и не продаются. Для работы используются Telegram и хостинг сайта, у которых есть свои правила обработки данных.</p>
+      <h3>6. Хранение</h3>
+      <p>Данные хранятся до выполнения заказа и ещё [12] месяцев на случай споров, потом удаляются.</p>
+      <h3>7. Защита</h3>
+      <p>Доступ к данным есть только у Оператора. Токен бота и база данных хранятся закрыто.</p>
+      <h3>8. Права клиента</h3>
+      <p>Клиент вправе в любой момент отозвать согласие, запросить сведения о своих данных или потребовать их удалить, написав Оператору.</p>
+      <h3>9. Дети</h3>
+      <p>Если клиенту нет 18 лет, заказ и согласие делаются с ведома родителей или законных представителей.</p>
+      <h3>10. Изменения</h3>
+      <p>Политика может обновляться. Актуальная версия всегда в этом приложении.</p></div>
+
+<script>
+  // ===== Настройки =====
+  const CONTACT = 'DVK2013';   // твой юз без @ (поменяешь на новый)
+  const TG_CHANNEL = '';       // ссылка на твой Telegram-канал
+  const ADMIN_ID = 0;          // можно оставить 0: панель откроется командой /admin в боте
+  const DEFAULT_STEP = 150;    // ₽ за ступень, пока нет prices.json (ЗАГЛУШКА)
+
+  // Звания: должны совпадать с bot.py
+  const ROMAN = ['I', 'II', 'III', 'IV'];
+  const TIERS = [
+    { id: 'bronze', name: 'Бронза', c: '#c9803f', n: 4 }, { id: 'silver', name: 'Серебро', c: '#c6cdd6', n: 4 },
+    { id: 'gold', name: 'Золото', c: '#f0b24a', n: 4 }, { id: 'phoenix', name: 'Феникс', c: '#f0b24a' },
+    { id: 'ranger', name: 'Рейнджер', c: '#f0b24a' }, { id: 'champion', name: 'Чемпион', c: '#f0b24a' },
+    { id: 'master', name: 'Мастер', c: '#cfd8e3' }, { id: 'elite', name: 'Элита', c: '#cfd8e3' },
+  ];
+  const RANKS = [];
+  TIERS.forEach((t, ti) => {
+    if (t.n) for (let k = 1; k <= t.n; k++) RANKS.push({ id: t.id + '_' + k, name: t.name + ' ' + k, lab: ROMAN[k - 1], k, tier: ti, grp: t.name, c: t.c, t: t.id });
+    else RANKS.push({ id: t.id, name: t.name, lab: t.name, k: 0, tier: ti, grp: 'Высшие', c: t.c, t: t.id });
+  });
+
+  // Значки званий: свои рисованные, по мотивам оригиналов (шевроны, звёзды, крылья, кубок, глобус)
+  const star = (cx, cy, r, f) => { const p = []; for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? r * 0.45 : r; p.push((cx + q * Math.cos(a)).toFixed(1) + ',' + (cy + q * Math.sin(a)).toFixed(1)); } return '<polygon points="' + p.join(' ') + '" fill="' + f + '"/>'; };
+  const wings = f => '<path d="M11 12L3 8l2 8-2 2 8 4z" fill="' + f + '"/><path d="M29 12l8-4-2 8 2 2-8 4z" fill="' + f + '"/>';
+  const shield = c => '<path d="M12 4h16v22l-8 10-8-10z" fill="#15181d" stroke="' + c + '" stroke-width="1.3" stroke-linejoin="round"/>';
+  const wrap = (inner, cls) => '<svg class="bd ' + (cls || '') + '" viewBox="0 0 40 44" aria-hidden="true">' + inner + '</svg>';
+  const ph = cls => wrap(shield('#3a414b') + '<text x="20" y="24" text-anchor="middle" font-size="13" fill="#6b7480" font-family="sans-serif">?</text>', cls);
+  function badge(i, cls) {
+    const r = RANKS[i], c = r.c;
+    let g;
+    if (r.t === 'bronze' || r.t === 'silver') {
+      g = shield(c);
+      for (let k = 0; k < r.k; k++) { const y = 9 + k * 4.4; g += '<path d="M14 ' + y + 'L20 ' + (y + 4.5) + 'L26 ' + y + '" fill="none" stroke="' + c + '" stroke-width="2.5"/>'; }
+    } else if (r.t === 'gold') {
+      g = wings(c) + shield(c);
+      [[19], [15, 23], [12, 19, 26], [10.5, 16.5, 22.5, 28.5]][r.k - 1].forEach(y => { g += star(20, y, 2.5, c); });
+    } else if (r.t === 'phoenix') {
+      g = wings(c) + shield(c) + '<path d="M20 8c3 5 7 7 4 13-1 3-3 4-4 9-1-5-3-6-4-9-3-6 1-8 4-13z" fill="' + c + '"/>';
+    } else if (r.t === 'ranger') {
+      const gun = '<rect x="12" y="13" width="10" height="3" fill="' + c + '"/><path d="M13 16l-1.5 7h3l1.5-7z" fill="' + c + '"/>';
+      g = wings(c) + shield(c) + gun + '<g transform="translate(40 0) scale(-1 1)">' + gun + '</g>' + star(16, 9, 1.5, c) + star(20, 9, 1.5, c) + star(24, 9, 1.5, c);
+    } else if (r.t === 'champion') {
+      g = wings(c) + shield(c) + '<path d="M14 12h12v4c0 4-3 6-6 6s-6-2-6-6z" fill="' + c + '"/><rect x="19" y="22" width="2" height="4" fill="' + c + '"/><rect x="16" y="26" width="8" height="2" fill="' + c + '"/>' + star(16, 8, 1.5, c) + star(20, 8, 1.5, c) + star(24, 8, 1.5, c);
+    } else {
+      const gl = r.t === 'master' ? '#e8a24f' : '#f08a2c';
+      g = wings(c) + shield(c) + '<circle cx="20" cy="18" r="8" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-dasharray="2 1.5"/><circle cx="20" cy="18" r="5" fill="' + gl + '"/>' + (r.t === 'elite' ? star(20, 30, 2.2, c) : '<rect x="19" y="27" width="2" height="4" fill="' + c + '"/>');
+    }
+    return wrap(g, cls);
+  }
+  let STEPS = Array(RANKS.length - 1).fill(DEFAULT_STEP), PROMOS = [], REVIEWS = [];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const inTg = !!(tg && tg.initData);
+  const user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+  const adminParam = new URLSearchParams(location.search).get('admin');
+  const isAdmin = !!(user && ((ADMIN_ID && user.id === ADMIN_ID) || (adminParam && String(user.id) === adminParam)));
+  if (tg) {
+    tg.ready(); tg.expand();
+    try { tg.setHeaderColor('#0b0d10'); tg.setBackgroundColor('#0b0d10'); tg.setBottomBarColor('#0b0d10'); tg.disableVerticalSwipes(); } catch (e) {}
+  }
+  const tick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+  const buzz = () => { try { tg.HapticFeedback.notificationOccurred('error'); } catch (e) {} };
+  const medal = (c, txt, cls) => '<span class="mw"><i class="medal ' + (cls || '') + '" style="--c:' + c + '">' + txt + '</i></span>';
+
+  const ICONS = {
+    order: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    prices: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+    reviews: '<polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9"/>',
+    about: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    admin: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  };
+  const TABS = [['order', 'Заказ'], ['prices', 'Цены'], ['reviews', 'Отзывы'], ['about', 'Профиль']];
+  if (isAdmin) TABS.push(['admin', 'Панель']);
+  $('tabs').innerHTML = TABS.map(t => '<button class="tab" data-t="' + t[0] + '"><svg viewBox="0 0 24 24">' + ICONS[t[0]] + '</svg>' + t[1] + '</button>').join('');
+
+  let screen = 'welcome', sheetOpen = false, from = null, to = null, pick = 'from', promo = null, handler = null;
+  const base = (a, b) => STEPS.slice(a, b).reduce((s, x) => s + x, 0);
+  const total = (a, b) => Math.round(base(a, b) * (100 - (promo ? promo.percent : 0)) / 100);
+
+  function setCta(text, active, visible, low) {
+    $('cta').hidden = !visible; $('cta').classList.toggle('low', !!low);
+    $('ctaBtn').textContent = text; $('ctaBtn').disabled = !active;
+  }
+  $('ctaBtn').addEventListener('click', () => handler && handler());
+
+  function refresh() {
+    ['welcome'].concat(TABS.map(t => t[0])).forEach(k => { $(k).hidden = screen !== k; });
+    $('tabs').hidden = screen === 'welcome';
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === screen));
+    $('sheet').hidden = !sheetOpen;
+    if (screen === 'welcome') { handler = accept; setCta('Принять и продолжить', true, true, true); return; }
+    if (screen !== 'order') { setCta('', false, false); return; }
+    handler = submit;
+    const n = (from !== null && to !== null) ? to - from : 0;
+    setCta(n ? 'Отправить заявку · ' + total(from, to) + ' ₽' : 'Выбери звания', !!n, true);
+  }
+  function accept() { try { localStorage.setItem('ok', '1'); } catch (e) {} screen = 'order'; refresh(); window.scrollTo(0, 0); }
+
+  function choose(i) {
+    tick();
+    if (pick === 'from') { from = i; if (to !== null && to <= from) to = null; pick = 'to'; }
+    else { if (i <= from) return; to = i; }
+    draw();
+  }
+  function draw() {
+    const f = from !== null ? RANKS[from] : null, t = to !== null ? RANKS[to] : null;
+    $('mFrom').innerHTML = f ? badge(from, 'sm') : ph('sm'); $('mTo').innerHTML = t ? badge(to, 'sm') : ph('sm');
+    $('vFrom').textContent = f ? f.name : 'Выбери'; $('vTo').textContent = t ? t.name : 'Выбери';
+    $('slotFrom').classList.toggle('act', pick === 'from'); $('slotTo').classList.toggle('act', pick === 'to');
+    $('pickHint').textContent = pick === 'from' ? 'Нажми на звание, которое у тебя сейчас' : 'Теперь нажми, до какого звания поднять';
+
+    const groups = {};
+    RANKS.forEach((r, i) => { (groups[r.grp] = groups[r.grp] || []).push(i); });
+    $('grid').innerHTML = '';
+    Object.keys(groups).forEach(g => {
+      const head = document.createElement('div'); head.className = 'tierhead'; head.textContent = g === 'Высшие' ? 'Высшие звания' : g;
+      const box = document.createElement('div'); box.className = g === 'Высшие' ? 'row5' : 'row4';
+      groups[g].forEach(i => {
+        const r = RANKS[i], b = document.createElement('button');
+        b.className = 'pick'; b.style.setProperty('--c', r.c);
+        b.innerHTML = '<span class="mw">' + badge(i) + '</span>' + r.lab;
+        if (i === from || i === to) b.classList.add('on');
+        else if (from !== null && to !== null && (i < from || i > to)) b.classList.add('dim');
+        if (pick === 'to' && from !== null && i < from) b.disabled = true;
+        b.addEventListener('click', () => choose(i));
+        box.appendChild(b);
+      });
+      $('grid').appendChild(head); $('grid').appendChild(box);
+    });
+
+    const ok = from !== null && to !== null, n = ok ? to - from : 0;
+    $('price').textContent = ok ? total(from, to) + ' ₽' : '0 ₽';
+    $('old').hidden = !(ok && promo && promo.percent); $('old').textContent = ok ? base(from, to) + ' ₽' : '';
+    $('steps').textContent = ok ? n + ' ' + (n === 1 ? 'ступень' : n < 5 ? 'ступени' : 'ступеней') + ', примерно до ' + n + ' раб. дн.' : '';
+    refresh();
+  }
+  $('slotFrom').addEventListener('click', () => { pick = 'from'; draw(); });
+  $('slotTo').addEventListener('click', () => { if (from !== null) { pick = 'to'; draw(); } });
+
+  // Промокод
+  function applyPromo() {
+    const code = $('promo').value.trim().toUpperCase(), m = $('promoMsg');
+    if (!code) { promo = null; m.textContent = ''; draw(); return; }
+    const p = PROMOS.find(x => x.code.toUpperCase() === code);
+    if (p) { promo = { code, percent: p.percent }; m.className = 'msg ok'; m.textContent = 'Скидка ' + p.percent + '% применена'; }
+    else { promo = null; m.className = 'msg bad'; m.textContent = 'Такого промокода нет'; buzz(); }
+    draw();
+  }
+  $('promoBtn').addEventListener('click', applyPromo);
+
+  function submit() {
+    const nick = $('nick').value.trim(), gid = $('gid').value.trim();
+    $('err').textContent = '';
+    if (nick.length < 2) { $('err').textContent = 'Впиши ник из игры.'; buzz(); $('nick').focus(); return; }
+    if (!/^\d{4,12}$/.test(gid)) { $('err').textContent = 'ID должен состоять только из цифр.'; buzz(); $('gid').focus(); return; }
+    if (from === null || to === null) return;
+    if (!inTg) { $('err').textContent = 'Открой приложение через кнопку в боте, из браузера заявка не уйдёт.'; return; }
+    saveOrder({ route: RANKS[from].name + ' → ' + RANKS[to].name, price: total(from, to), date: new Date().toLocaleDateString('ru-RU') });
+    tg.sendData(JSON.stringify({ nick, gid, from: RANKS[from].id, to: RANKS[to].id, agreed: true, promo: promo ? promo.code : '' }));
+  }
+
+  // Профиль
+  function saveOrder(o) { try { const l = JSON.parse(localStorage.getItem('orders') || '[]'); l.unshift(o); localStorage.setItem('orders', JSON.stringify(l.slice(0, 20))); } catch (e) {} }
+  function renderProfile() {
+    const name = user ? [user.first_name, user.last_name].filter(Boolean).join(' ') : 'Гость';
+    $('hello').textContent = 'Привет, ' + (user ? user.first_name : 'гость');
+    $('uSub').textContent = user ? (user.username ? '@' + user.username + ' · ' : '') + 'ID ' + user.id : 'Открой через бота, чтобы увидеть профиль';
+    $('ava').innerHTML = user && user.photo_url ? '<img src="' + esc(user.photo_url) + '" alt="">' : esc(name.trim().charAt(0).toUpperCase() || '?');
+    let list = []; try { list = JSON.parse(localStorage.getItem('orders') || '[]'); } catch (e) {}
+    $('stN').textContent = list.length; $('stS').textContent = list.reduce((s, o) => s + (Number(o.price) || 0), 0) + ' ₽';
+    $('myOrders').innerHTML = list.length
+      ? list.map(o => '<div class="li"><span>' + esc(o.route) + '<small>' + esc(o.date) + '</small></span><b>' + esc(o.price) + ' ₽</b></div>').join('')
+      : '<div class="mu">Пока заявок нет. Первая появится здесь после отправки.</div>';
+  }
+
+  // Цены и отзывы
+  function renderPrices() {
+    $('tierCards').innerHTML = '';
+    TIERS.forEach((t, ti) => {
+      const idx = RANKS.map((r, i) => i).filter(i => RANKS[i].tier === ti && i < STEPS.length);
+      if (!idx.length) return;
+      const vals = idx.map(i => STEPS[i]), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+      const d = document.createElement('div'); d.className = 'card tcard';
+      d.innerHTML = '<span class="mw">' + badge(RANKS.map((x, k) => k).filter(k => RANKS[k].tier === ti).pop(), 'lg') + '</span><div><b>' + t.name + '</b><small>' + (t.n ? t.n + ' ступени · ' : '') + (lo === hi ? lo : lo + '–' + hi) + ' ₽ за ступень</small></div>';
+      $('tierCards').appendChild(d);
+    });
+    $('priceList').innerHTML = RANKS.slice(1).map((r, i) => '<div class="li"><span>' + RANKS[i].name + ' → ' + r.name + '</span><b>' + STEPS[i] + ' ₽</b></div>').join('');
+  }
+  function renderReviews() {
+    $('revList').innerHTML = REVIEWS.length
+      ? REVIEWS.map(r => '<div class="card rev"><small>' + esc(r.name) + (r.route ? ' · ' + esc(r.route) : '') + '</small>' + esc(r.text) + '</div>').join('')
+      : '<div class="card empty"><svg viewBox="0 0 24 24" style="width:40px;height:40px;color:var(--ac)">' + ICONS.reviews + '</svg><b>Пока отзывов нет</b>Они появятся после первых выполненных заказов.</div>';
+    $('revJson').value = JSON.stringify(REVIEWS, null, 2);
+  }
+
+  // Панель (только для тебя, ничего не меняет на сервере, готовит файлы)
+  function syncFiles() {
+    $('priceJson').value = JSON.stringify({ steps: STEPS, promos: PROMOS });
+    $('pList').innerHTML = PROMOS.map((p, i) => '<div class="li"><span><b>' + esc(p.code) + '</b><small>скидка ' + p.percent + '%</small></span><button class="x" data-p="' + i + '">×</button></div>').join('');
+    $('aList').innerHTML = REVIEWS.map((r, i) => '<div class="li"><span><b>' + esc(r.name) + '</b><small>' + esc(r.text.slice(0, 40)) + '</small></span><button class="x" data-r="' + i + '">×</button></div>').join('');
+    $('revJson').value = JSON.stringify(REVIEWS, null, 2);
+    renderPrices(); renderReviews(); draw();
+  }
+  function renderPriceEdit() {
+    $('priceEdit').innerHTML = '';
+    STEPS.forEach((v, i) => {
+      const l = document.createElement('div'); l.className = 'li'; l.innerHTML = '<span>' + RANKS[i].name + ' → ' + RANKS[i + 1].name + '</span>';
+      const inp = document.createElement('input'); inp.type = 'number'; inp.className = 'num'; inp.value = v; inp.inputMode = 'numeric';
+      inp.addEventListener('input', () => { STEPS[i] = Math.max(0, parseInt(inp.value, 10) || 0); syncFiles(); });
+      l.appendChild(inp); $('priceEdit').appendChild(l);
+    });
+  }
+  function copy(text, btn) {
+    const done = () => { btn.textContent = 'Скопировано'; setTimeout(() => { btn.textContent = 'Скопировать'; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
+    else { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); done(); }
+  }
+  if (isAdmin) {
+    $('pAdd').addEventListener('click', () => {
+      const code = $('pCode').value.trim().toUpperCase(), pct = parseInt($('pPct').value, 10);
+      if (!code || !(pct > 0 && pct <= 90)) { buzz(); return; }
+      PROMOS = PROMOS.filter(p => p.code !== code); PROMOS.push({ code, percent: pct });
+      $('pCode').value = $('pPct').value = ''; syncFiles();
+    });
+    $('aAdd').addEventListener('click', () => {
+      const name = $('aNick').value.trim(), text = $('aText').value.trim();
+      if (!name || !text) { buzz(); return; }
+      REVIEWS.push({ name, route: $('aRoute').value.trim(), text });
+      $('aNick').value = $('aRoute').value = $('aText').value = ''; syncFiles();
+    });
+    $('admin').addEventListener('click', e => {
+      const b = e.target.closest('.x'); if (!b) return;
+      if (b.dataset.p !== undefined) PROMOS.splice(+b.dataset.p, 1); else REVIEWS.splice(+b.dataset.r, 1);
+      syncFiles();
+    });
+    $('allPrice').addEventListener('input', () => {
+      const v = Math.max(0, parseInt($('allPrice').value, 10) || 0);
+      if (v) { STEPS = STEPS.map(() => v); renderPriceEdit(); syncFiles(); }
+    });
+    $('copyPrice').addEventListener('click', () => copy($('priceJson').value, $('copyPrice')));
+    $('copyRev').addEventListener('click', () => copy($('revJson').value, $('copyRev')));
+  }
+
+  // Условия, ссылки, навигация
+  document.querySelectorAll('[data-sheet]').forEach(a => a.addEventListener('click', () => {
+    const k = a.dataset.sheet;
+    $('sheetTitle').textContent = k === 'terms' ? 'Условия оказания услуг' : 'Политика конфиденциальности';
+    $('sheetBody').innerHTML = $('t-' + k).innerHTML; sheetOpen = true; refresh(); $('sheet').scrollTop = 0;
+  }));
+  $('sheetClose').addEventListener('click', () => { sheetOpen = false; refresh(); });
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { tick(); screen = b.dataset.t; refresh(); window.scrollTo(0, 0); }));
+  document.querySelectorAll('[data-dm]').forEach(a => {
+    a.href = 'https://t.me/' + CONTACT;
+    const em = a.querySelector('em');
+    if (em) em.textContent = '@' + CONTACT; else if (!a.textContent.trim()) a.textContent = '@' + CONTACT;
+  });
+  if (TG_CHANNEL) { $('tgch').href = TG_CHANNEL; $('tgch').hidden = false; }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="http"]');
+    if (!a || !tg) return;
+    e.preventDefault();
+    if (a.href.startsWith('https://t.me/')) tg.openTelegramLink(a.href); else tg.openLink(a.href);
+  });
+
+  // Цены, промокоды и отзывы лежат в файлах рядом с приложением
+  fetch('prices.json?' + Date.now()).then(r => r.json()).then(d => {
+    if (Array.isArray(d.steps) && d.steps.length === RANKS.length - 1) STEPS = d.steps.map(x => Number(x) || 0);
+    if (Array.isArray(d.promos)) PROMOS = d.promos.filter(p => p && p.code && p.percent > 0);
+    if (isAdmin) renderPriceEdit();
+    syncFiles();
+  }).catch(() => {});
+  fetch('reviews.json?' + Date.now()).then(r => r.json()).then(d => { if (Array.isArray(d)) { REVIEWS = d; syncFiles(); } }).catch(() => {});
+
+  try { if (localStorage.getItem('ok') === '1') screen = 'order'; } catch (e) {}
+  if (isAdmin) renderPriceEdit();
+  renderProfile(); syncFiles();
+</script>
+</body>
+</html>
